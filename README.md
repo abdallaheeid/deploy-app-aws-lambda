@@ -98,10 +98,14 @@ await this.dynamoDBClient
 To deploy an application run the following commands:
 
 ```
-cd backend
+cd starter/backend
 npm install
-sls deploy -v
+export AUTH0_DOMAIN=<your-tenant>.auth0.com   # used by the Auth lambda to fetch the JWKS signing keys
+sls deploy --verbose
 ```
+
+The authorizer downloads the tenant's signing certificate from `https://$AUTH0_DOMAIN/.well-known/jwks.json`
+and verifies RS256 tokens (signature, expiry and issuer).
 
 ## Frontend
 

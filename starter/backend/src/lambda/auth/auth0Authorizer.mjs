@@ -4,11 +4,16 @@ import { createLogger } from '../../utils/logger.mjs'
 
 const logger = createLogger('auth')
 
-const jwksUrl = 'https://test-endpoint.auth0.com/.well-known/jwks.json'
+const auth0Domain = process.env.AUTH0_DOMAIN
+const jwksUrl = `https://${auth0Domain}/.well-known/jwks.json`
+
+// Signing keys are cached between invocations of a warm Lambda container.
+let cachedKeys
 
 export async function handler(event) {
   try {
     const jwtToken = await verifyToken(event.authorizationToken)
+    logger.info('User was authorized', { userId: jwtToken.sub })
 
     return {
       principalId: jwtToken.sub,
@@ -45,9 +50,41 @@ export async function handler(event) {
 async function verifyToken(authHeader) {
   const token = getToken(authHeader)
   const jwt = jsonwebtoken.decode(token, { complete: true })
+  if (!jwt) throw new Error('Invalid token')
 
-  // TODO: Implement token verification
-  return undefined;
+  if (jwt.header.alg !== 'RS256') {
+    throw new Error(`Unsupported token algorithm ${jwt.header.alg}`)
+  }
+
+  const certificate = await getSigningCertificate(jwt.header.kid)
+
+  return jsonwebtoken.verify(token, certificate, {
+    algorithms: ['RS256'],
+    issuer: `https://${auth0Domain}/`
+  })
+}
+
+async function getSigningCertificate(kid) {
+  let key = cachedKeys?.find((k) => k.kid === kid)
+
+  if (!key) {
+    // Unknown kid: refresh once, in case Auth0 rotated its keys.
+    logger.info('Fetching signing keys', { jwksUrl })
+    const response = await Axios.get(jwksUrl)
+    cachedKeys = response.data.keys.filter(
+      (k) => k.use === 'sig' && k.kty === 'RSA' && k.kid && k.x5c?.length
+    )
+    key = cachedKeys.find((k) => k.kid === kid)
+  }
+
+  if (!key) throw new Error(`Unable to find a signing key that matches '${kid}'`)
+
+  return certToPEM(key.x5c[0])
+}
+
+function certToPEM(cert) {
+  const body = cert.match(/.{1,64}/g).join('\n')
+  return `-----BEGIN CERTIFICATE-----\n${body}\n-----END CERTIFICATE-----\n`
 }
 
 function getToken(authHeader) {

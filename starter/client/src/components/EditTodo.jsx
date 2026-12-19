@@ -42,10 +42,7 @@ export function EditTodo() {
       }
 
       setUploadState(UploadState.FetchingPresignedUrl)
-      const accessToken = await getAccessTokenSilently({
-        audience: `https://test-endpoint.auth0.com/api/v2/`,
-        scope: 'write:todos'
-      })
+      const accessToken = (await getIdTokenClaims()).__raw
       const uploadUrl = await getUploadUrl(accessToken, todoId)
 
       setUploadState(UploadState.UploadingFile)
@@ -61,7 +58,7 @@ export function EditTodo() {
 
   const [file, setFile] = useState(undefined)
   const [uploadState, setUploadState] = useState(UploadState.NoUpload)
-  const { getAccessTokenSilently } = useAuth0()
+  const { getIdTokenClaims } = useAuth0()
   const { todoId } = useParams()
 
   return (
