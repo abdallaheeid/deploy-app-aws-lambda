@@ -32,19 +32,15 @@ provider:
   logs:
     restApi: true
 
-  # Statements every function inherits (iamRoleStatementsInherit: true)
-  iam:
-    role:
-      statements:
-        - Effect: Allow
-          Action:
-            - xray:PutTraceSegments
-            - xray:PutTelemetryRecords
-          Resource: '*'
-
 functions:
   Auth:
     handler: src/lambda/auth/auth0Authorizer.handler
+    iamRoleStatements:
+      - Effect: Allow
+        Action:
+          - xray:PutTraceSegments
+          - xray:PutTelemetryRecords
+        Resource: '*'
 
   GetTodos:
     handler: src/lambda/http/getTodos.handler
@@ -54,8 +50,12 @@ functions:
           path: todos
           cors: true
           authorizer: Auth
-    iamRoleStatementsInherit: true
     iamRoleStatements:
+      - Effect: Allow
+        Action:
+          - xray:PutTraceSegments
+          - xray:PutTelemetryRecords
+        Resource: '*'
       - Effect: Allow
         Action:
           - dynamodb:Query
@@ -76,8 +76,12 @@ functions:
               application/json:
                 name: CreateTodoRequest
                 schema: ${file(models/create-todo-model.json)}
-    iamRoleStatementsInherit: true
     iamRoleStatements:
+      - Effect: Allow
+        Action:
+          - xray:PutTraceSegments
+          - xray:PutTelemetryRecords
+        Resource: '*'
       - Effect: Allow
         Action:
           - dynamodb:PutItem
@@ -96,8 +100,12 @@ functions:
               application/json:
                 name: UpdateTodoRequest
                 schema: ${file(models/update-todo-model.json)}
-    iamRoleStatementsInherit: true
     iamRoleStatements:
+      - Effect: Allow
+        Action:
+          - xray:PutTraceSegments
+          - xray:PutTelemetryRecords
+        Resource: '*'
       - Effect: Allow
         Action:
           - dynamodb:UpdateItem
@@ -111,8 +119,12 @@ functions:
           path: todos/{todoId}
           cors: true
           authorizer: Auth
-    iamRoleStatementsInherit: true
     iamRoleStatements:
+      - Effect: Allow
+        Action:
+          - xray:PutTraceSegments
+          - xray:PutTelemetryRecords
+        Resource: '*'
       - Effect: Allow
         Action:
           - dynamodb:DeleteItem
@@ -130,8 +142,12 @@ functions:
           path: todos/{todoId}/attachment
           cors: true
           authorizer: Auth
-    iamRoleStatementsInherit: true
     iamRoleStatements:
+      - Effect: Allow
+        Action:
+          - xray:PutTraceSegments
+          - xray:PutTelemetryRecords
+        Resource: '*'
       - Effect: Allow
         Action:
           - dynamodb:UpdateItem
